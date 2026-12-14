@@ -1,0 +1,4 @@
+* text=auto eol=lf
+/index.html -text
+/THREE-LICENSE.txt -text
+

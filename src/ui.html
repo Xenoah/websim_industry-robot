@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#121519"><title>AURUM AR-06 ｜ 産業用ロボットシミュレーター</title>
+<style>/*CSS*/</style></head>
+<body><div id="app">
+<header>
+ <div class="brand"><svg width="37" height="34" viewBox="0 0 40 34" aria-hidden="true"><path fill="#f9c358" d="M0 32 16 2h8L8 32zM13 32l12.8-24 4.1 7.8L21 32zM25.7 32l6.3-12 6.5 12z"/></svg>AURUM</div>
+ <div class="name">AR-06 <span>産業用ロボットシミュレーター</span></div>
+ <div class="grow"></div><div class="status"><i></i><span id="status">待機中</span></div>
+ <div class="tools"><button id="audio" title="動作音" data-icon="muted" aria-pressed="false"></button><button id="help" title="操作ガイド" data-icon="help"></button><button id="fullscreen" title="全画面表示" data-icon="full"></button></div>
+</header>
+<main id="viewport">
+ <canvas id="stage" aria-label="6軸産業用ロボットの3D作業空間"></canvas>
+ <div id="loader"><div class="spinner"></div><span>3Dモデルを準備中</span></div>
+ <div class="floating viewtools">
+   <div class="menu"><button class="select" id="angle" aria-label="カメラの視点" aria-expanded="false"><i data-icon="cube"></i><span id="viewLabel">自由視点</span><i data-icon="down"></i></button>
+   <div id="camMenu" class="choices hidden"><button data-view="iso">自由視点</button><button data-view="front">正面</button><button data-view="side">側面</button><button data-view="top">上面</button><button data-view="tool">手先追従</button></div></div>
+   <div class="strip"><button title="グリッド" id="grid" aria-pressed="true" data-icon="grid"></button><button id="path" title="手先の軌跡" data-icon="route" aria-pressed="false"></button><button id="frame" title="視点を戻す（F）" data-icon="focus"></button></div>
+ </div>
+ <canvas id="triad" width="200" height="200" aria-hidden="true"></canvas>
+ <div class="floating tcp"><span class="tag"><i data-icon="cross"></i>TCP</span><div><b>X</b><span id="x"></span></div><div><b>Y</b><span id="y"></span></div><div><b>Z</b><span id="z"></span></div><small>mm</small></div>
+ <div class="toast hidden" role="status" id="notice"></div>
+ <section id="teachPanel" class="hidden">
+  <div class="caption"><i data-icon="points"></i><h2>ティーチング</h2><div class="grow"></div><button data-icon="close" title="閉じる" id="hideTeach"></button></div>
+  <div class="tip">軸とハンドを操作し、順番に位置を記録します。2点以上で再生できます。</div>
+  <div id="list"></div>
+  <div class="insert"><button id="record" class="gold"><i data-icon="plus"></i>現在位置を記録</button><button title="教示データを保存" id="save" data-icon="save"></button><button title="教示データを読込" id="load" data-icon="load"></button><input type="file" id="file" accept=".json" hidden></div>
+ </section>
+</main>
+<aside>
+ <div class="caption"><i data-icon="tune"></i><h2>ジョグ操作</h2><div class="grow"></div><button id="home" title="ロボットを初期姿勢に戻す（H）"><i data-icon="home"></i>原点復帰</button></div>
+ <div class="seg tabs"><button id="joint" aria-pressed="true">各軸</button><button id="xyz" aria-pressed="false">直交座標</button></div>
+ <div id="rows"></div>
+ <div class="gripper"><div><i data-icon="grip"></i><span>ハンド</span></div><div class="seg"><button id="open" aria-pressed="true">開く</button><button id="close" aria-pressed="false">閉じる</button></div></div>
+</aside>
+<footer>
+ <div id="playback">
+  <div class="menu program"><button class="select" id="programBtn" aria-expanded="false"><i data-icon="sequence"></i><span id="programName">ピック＆プレース</span><i data-icon="down"></i></button>
+    <div id="programList" class="choices hidden"><button data-prog="0">ピック＆プレース</button><button data-prog="1">教示プログラム</button></div>
+    <div id="step">待機位置</div>
+  </div>
+  <div class="transport"><button id="reset" data-icon="restart" title="先頭に戻す"></button><button id="play" data-icon="play" title="再生（Space）" class="gold"></button><button id="next" data-icon="next" title="次の工程"></button></div>
+  <div class="timeline">
+    <input id="seek" type="range" min="0" max="18400" value="0" aria-label="再生位置">
+    <div class="times"><span id="current">00:00.0</span><span id="length"></span></div>
+  </div>
+  <div class="transport opts"><button id="loop" aria-pressed="true" data-icon="loop" title="繰り返し再生"></button><div class="menu"><button class="select" title="再生速度" id="speed" aria-expanded="false"><span id="speedLabel">1×</span><i data-icon="down"></i></button>
+   <div id="speedList" class="choices hidden"><button>0.25×</button><button>0.5×</button><button>1×</button><button>1.5×</button><button>2×</button></div>
+  </div></div>
+ </div>
+ <div class="right"><button id="teach" aria-pressed="false"><i data-icon="points"></i>ティーチング</button></div>
+</footer>
+</div>
+<dialog id="guide">
+ <div class="caption"><i data-icon="help"></i><h2>操作ガイド</h2><div class="grow"></div><button id="cancel" data-icon="close" title="閉じる"></button></div>
+ <dl>
+ <dt>視点</dt><dd>ドラッグで回転、ホイールで拡大・縮小、右ドラッグで平行移動。<kbd>F</kbd> で視点を戻します。タッチでは2本指でズーム・移動できます。</dd>
+ <dt>再生</dt><dd><kbd>Space</kbd> で再生と一時停止。時間バーで工程を確認できます。ピック＆プレースは A と B の間を往復します。手動操作後は再生すると先頭に戻ります。</dd>
+ <dt>ジョグ</dt><dd>スライダー、数値入力、または ± ボタンで調整します。長押しで連続移動。直交座標は手先中心（TCP）を基準に、鉛直下向きの姿勢を回転角 0° として表示します。<kbd>H</kbd> で初期姿勢へ戻ります。</dd>
+ <dt>把持</dt><dd>ワークの中心に手先を合わせて閉じます。A は X 790、Y −340、Z 137 mm、B は Y +340 mm です。姿勢は全て 0°。先頭に戻すとワークも A に戻ります。</dd>
+ <dt>教示</dt><dd>姿勢とハンド状態を記録し、移動秒数を調整します。つかむときは同じ位置で開と閉を順に記録。教示再生の開始時はワークを A に配置します。保存・読込は JSON 形式です。</dd>
+ </dl><p>AR-06 は架空の6軸モデルです。簡易的な動作確認用で、実機の干渉・荷重・安全性の検証には使用できません。</p>
+</dialog>
+<!--JS--></body></html>
